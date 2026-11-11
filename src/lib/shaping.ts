@@ -186,11 +186,13 @@ export function buildRooms(
   return rooms;
 }
 
-// ── Combos 2 chambres (groupe trop grand pour une seule chambre) ─────────────
-// Quand aucune chambre seule n'a assez de couchages, on propose 2 chambres du MÊME
-// hébergement couvrant le groupe. On répartit en 2 demi-occupations et on tarife CHAQUE
-// chambre à SA demi-occupation (les repas sont par personne → prix exact). Parcours
+// ── Combos 2 chambres (familles) ─────────────────────────────────────────────
+// RÈGLE MÉTIER : le combo est TOUJOURS 1 Bungalow Découverte « Lit double » (grande moitié)
+// + 1 Bungalow Découverte « Lits simples » (petite moitié). Jamais 2 chambres identiques,
+// jamais une autre catégorie que Découverte. On répartit le groupe en 2 demi-occupations et on
+// tarife CHAQUE chambre à SA demi-occupation (repas par personne → prix exact). Parcours
 // simplifié : pas de surclassement par chambre, 1 seul paiement (cf. Results/booking).
+// Déclenchement (cf. Results) : groupe ≥ 4 pers. AVEC au moins un enfant.
 
 export type Occ = { adults: number; children: number; infants: number };
 export type ComboRoom = { room: ShapedRoom; rate: ShapedRate; occupancy: Occ };
@@ -215,7 +217,7 @@ export function splitOccupancy(adults: number, children: number, infants: number
   };
 }
 
-// Construit les combos de 2 chambres (même hébergement) à partir des dispos tarifées pour
+// Construit LE combo Découverte (Lit double + Lits simples) à partir des dispos tarifées pour
 // CHACUNE des 2 demi-occupations. `allowedProperties` : restreint aux hébergements cochés.
 export function buildCombos(
   availBig: AvailabilityResponse,
@@ -228,33 +230,41 @@ export function buildCombos(
 ): Combo[] {
   const roomsBig = buildRooms(availBig, hotel, bigOcc, opts); // chambres qui tiennent la grande moitié
   const roomsSmall = buildRooms(availSmall, hotel, smallOcc, opts); // … la petite moitié
-  const byKey = new Map<string, Combo>();
 
-  for (const a of roomsBig) {
-    if (!a.property || (allowedProperties && !allowedProperties.includes(a.property))) continue;
-    const aRate = a.rates[0];
-    if (!aRate || a.fromGross == null || (a.availableRoomCount ?? 0) < 1) continue;
-    for (const b of roomsSmall) {
-      if (b.property !== a.property) continue;
-      // Chambre 2 = MÊME catégorie que la chambre 1 (règle métier) : on n'apparie jamais deux
-      // catégories différentes → il faut donc ≥ 2 chambres physiques dispos de cette catégorie.
-      if (b.categoryId !== a.categoryId) continue;
-      const bRate = b.rates[0];
-      if (!bRate || b.fromGross == null || (a.availableRoomCount ?? 0) < 2) continue;
-      const key = a.property + "|" + a.categoryId;
-      const combo: Combo = {
-        key,
-        property: a.property,
-        a: { room: a, rate: aRate, occupancy: bigOcc },
-        b: { room: b, rate: bRate, occupancy: smallOcc },
-        totalGross: a.fromGross + b.fromGross,
-      };
-      const prev = byKey.get(key); // on garde l'assignation la moins chère par paire
-      if (!prev || combo.totalGross < prev.totalGross) byKey.set(key, combo);
-    }
+  // Chambre utilisable dans un combo : hébergement coché, ≥ 1 tarif payable, un prix, et ≥ 1
+  // chambre physique dispo. Les 2 chambres du combo sont de catégories DIFFÉRENTES (Lit double
+  // ≠ Lits simples) → il suffit de 1 dispo de CHACUNE (et non 2 de la même catégorie).
+  const usable = (r: ShapedRoom) =>
+    !!r.property &&
+    (!allowedProperties || allowedProperties.includes(r.property)) &&
+    !!r.rates[0] &&
+    r.fromGross != null &&
+    (r.availableRoomCount ?? 0) >= 1;
+  const isDecouverte = (r: ShapedRoom) => /d[ée]couverte/i.test(r.name);
+  const isDouble = (r: ShapedRoom) => /lit\s*double/i.test(r.name);
+  const isSimple = (r: ShapedRoom) => /lits?\s*simples?/i.test(r.name);
+
+  // roomsBig/roomsSmall sont triées « à partir de » croissant → on prend la Découverte la moins
+  // chère de chaque type. Grande moitié = Lit double ; petite moitié = Lits simples.
+  const dbl = roomsBig.find((r) => usable(r) && isDecouverte(r) && isDouble(r));
+  const sgl = roomsSmall.find((r) => usable(r) && isDecouverte(r) && isSimple(r));
+  if (!dbl || !sgl) return [];
+  const property = dbl.property;
+  const dblRate = dbl.rates[0];
+  const sglRate = sgl.rates[0];
+  if (!property || property !== sgl.property || !dblRate || !sglRate || dbl.fromGross == null || sgl.fromGross == null) {
+    return [];
   }
 
-  return [...byKey.values()].sort((x, y) => x.totalGross - y.totalGross);
+  return [
+    {
+      key: property + "|decouverte-double-simple",
+      property,
+      a: { room: dbl, rate: dblRate, occupancy: bigOcc },
+      b: { room: sgl, rate: sglRate, occupancy: smallOcc },
+      totalGross: dbl.fromGross + sgl.fromGross,
+    },
+  ];
 }
 
 // Coup de cœur (mise en avant, badge « Coup de cœur voyageurs ») — RÈGLE MÉTIER EN DUR selon
@@ -344,7 +354,8 @@ export const spaceLabel = (s: string) => SPACE_LABELS[s]?.[getLang()] ?? s;
 //   • nom contient « Évasion »                → Vue jardin      (picto feuille)
 //   • nom contient « Sérénité »               → Sans vis-à-vis  (picto feuille)
 //   • nom contient « Harmonie »               → 1er étage       (picto escalier)
-//   • nom contient « Découverte »/« Accessibilité » → Plain-pied (picto maison)
+//   • nom contient « Découverte »             → Plain-pied       (picto maison)
+//   • nom contient « Accessibilité »          → Accès PMR        (picto fauteuil roulant)
 // Renvoie des clés → l'UI mappe libellé (i18n) + picto SVG.
 export function roomBenefits(room: { name: string }): string[] {
   const name = room.name;
@@ -354,7 +365,10 @@ export function roomBenefits(room: { name: string }): string[] {
   if (/[ée]vasion/i.test(name)) out.push("garden");
   if (/s[ée]r[ée]nit[ée]/i.test(name)) out.push("quiet");
   if (/harmonie/i.test(name)) out.push("floor");
-  if (/d[ée]couverte|accessibilit[ée]/i.test(name)) out.push("ground");
+  // Chambres « Accessibilité » : picto fauteuil roulant (PMR) plutôt que « Plain-pied »
+  // (l'accès PMR implique le plain-pied, mais l'info utile est l'accessibilité handicapés).
+  if (/accessibilit[ée]/i.test(name)) out.push("accessible");
+  else if (/d[ée]couverte/i.test(name)) out.push("ground");
   return out;
 }
 

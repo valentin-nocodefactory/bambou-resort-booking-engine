@@ -6,10 +6,11 @@ import { buildRooms, buildCombos, splitOccupancy, coupDeCoeurRoomId, type Combo 
 import type { AvailabilityResponse, ShapedRate, ShapedRoom } from "../types/mews";
 import { RoomCard } from "../components/RoomCard";
 import { ComboCard } from "../components/ComboCard";
+import { GroupLeadForm } from "../components/GroupLeadForm";
 import { RoomDetailDrawer } from "../components/RoomDetailDrawer";
 import { InlineUpsell } from "../components/UpsellCard";
 import { RatingPill, UrgencyBanner } from "../components/conversion";
-import { IconCalendar, IconUsers, IconChevron } from "../components/icons";
+import { IconCalendar, IconUsers, IconChevron, IconMail } from "../components/icons";
 import { t } from "../i18n";
 
 export function Results() {
@@ -93,12 +94,13 @@ export function Results() {
     [allRooms, properties],
   );
 
-  // Combos 2 chambres : proposés dès que le groupe fait ≥ 4 pers (≥ 2 adultes), EN ALTERNATIVE
-  // aux chambres seules (et seule option quand aucune chambre n'accueille tout le groupe). On
-  // refait 1-2 appels dispo à la demi-occupation → prix exact par chambre.
+  // Combos 2 chambres : proposés UNIQUEMENT pour un groupe ≥ 4 pers AVEC au moins un enfant
+  // (4 adultes sans enfant → pas de combo ; 3 adultes + 1 enfant → combo), EN ALTERNATIVE aux
+  // chambres seules. Le combo est TOUJOURS 1 Découverte « Lit double » + 1 « Lits simples »
+  // (cf. buildCombos). On refait 1-2 appels dispo à la demi-occupation → prix exact par chambre.
   useEffect(() => {
     const guests = adults + children;
-    if (loading || error || !data || guests < 4) {
+    if (loading || error || !data || guests < 4 || children < 1) {
       setCombos(null);
       return;
     }
@@ -177,6 +179,10 @@ export function Results() {
 
   const search = { checkIn, checkOut, adults, children };
 
+  // Grand groupe (7 pers. et +) : aucun hébergement ni combo ne tient tout le groupe → on
+  // affiche directement le formulaire « logement de groupe » (lead → dashboard + e-mail n8n).
+  const largeGroup = adults + children >= 7;
+
   function choose(room: ShapedRoom, rate: ShapedRate) {
     selectRoomRate(room, rate);
     setOpenRoom(null);
@@ -223,6 +229,10 @@ export function Results() {
         </div>
       )}
 
+      {largeGroup ? (
+        <GroupLeadForm />
+      ) : (
+      <>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl text-ink sm:text-3xl">
@@ -343,6 +353,8 @@ export function Results() {
           </div>
         </div>
       )}
+      </>
+      )}
 
       {openRoom && (
         <RoomDetailDrawer
@@ -387,16 +399,32 @@ function ErrorBox({ message, onRetry }: { message: string; onRetry: () => void }
   );
 }
 
+// Email d'accueil pour l'inscription en liste d'attente (affiché quand aucune chambre n'est dispo).
+const WAITLIST_EMAIL = "reservation@hotelbambou.fr";
+
 function EmptyBox({ onModify }: { onModify: () => void }) {
   return (
-    <div className="mt-6 rounded-xl2 border border-ink/10 bg-white p-10 text-center shadow-card">
+    <div className="mt-6 rounded-xl2 border border-ink/10 bg-white p-8 text-center shadow-card sm:p-10">
       <p className="font-display text-xl text-ink">{t("results.emptyTitle")}</p>
-      <p className="mt-2 text-sm text-ink/60">
-        {t("results.emptyBody")}
-      </p>
-      <button type="button" onClick={onModify} className="btn-primary mt-5">
-        {t("results.editSearch")}
-      </button>
+      <p className="mt-2 text-sm text-ink/60">{t("results.emptyBody")}</p>
+      <a
+        href={`mailto:${WAITLIST_EMAIL}`}
+        className="mt-1.5 inline-block font-display text-lg text-teal-deep underline decoration-turquoise/50 underline-offset-4 transition hover:text-turquoise"
+      >
+        {WAITLIST_EMAIL}
+      </a>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+        <a href={`mailto:${WAITLIST_EMAIL}`} className="btn-primary">
+          {t("results.waitlistCta")} <IconMail className="h-4 w-4" />
+        </a>
+        <button
+          type="button"
+          onClick={onModify}
+          className="text-sm font-semibold text-ink/60 underline underline-offset-4 transition hover:text-ink"
+        >
+          {t("results.editSearch")}
+        </button>
+      </div>
     </div>
   );
 }

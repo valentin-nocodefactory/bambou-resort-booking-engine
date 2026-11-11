@@ -340,7 +340,7 @@ function Login() {
 function Panel({ email }: { email: string }) {
   const [range, setRange] = useState("30");
   // Onglet du funnel / des demandes : réservations Hôtel (paniers Mews) vs demandes Villa.
-  const [tab, setTab] = useState<"hotel" | "villa" | "settings" | "vouchers">("hotel");
+  const [tab, setTab] = useState<"hotel" | "villa" | "groups" | "settings" | "vouchers">("hotel");
   const [carts, setCarts] = useState<Cart[]>([]);
   const [funnel, setFunnel] = useState<FunnelRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -534,7 +534,7 @@ function Panel({ email }: { email: string }) {
 
         {/* Onglets Hôtel (réservations) / Villa (demandes) / Réglages (config villas) */}
         <div className="flex w-fit items-center gap-1 rounded-full bg-white p-1 shadow-card">
-          {(["hotel", "villa", "settings", "vouchers"] as const).map((tb) => (
+          {(["hotel", "villa", "groups", "settings", "vouchers"] as const).map((tb) => (
             <button
               key={tb}
               onClick={() => setTab(tb)}
@@ -542,7 +542,7 @@ function Panel({ email }: { email: string }) {
                 tab === tb ? "bg-teal-deep text-cream" : "text-ink/60 hover:text-ink"
               }`}
             >
-              {tb === "hotel" ? "Hôtel" : tb === "villa" ? "Villa" : tb === "settings" ? "Réglages" : "Vouchers"}
+              {tb === "hotel" ? "Hôtel" : tb === "villa" ? "Villa" : tb === "groups" ? "Groupes" : tb === "settings" ? "Réglages" : "Vouchers"}
             </button>
           ))}
         </div>
@@ -553,6 +553,8 @@ function Panel({ email }: { email: string }) {
           <VillasManager />
         ) : tab === "villa" ? (
           <VillaLeadsPanel range={range} />
+        ) : tab === "groups" ? (
+          <GroupLeadsPanel range={range} />
         ) : (
         <>
         {/* KPIs */}
@@ -930,6 +932,145 @@ function VillaLeadsPanel({ range }: { range: string }) {
                     </td>
                     <td className="px-3 py-2.5 tabular-nums text-ink/70">{l.people ?? "—"}</td>
                     <td className="px-3 py-2.5 text-ink/70">{l.villa_name ?? "—"}</td>
+                    <td className="px-3 py-2.5 text-ink/70">
+                      {l.utm_source || "Direct"}
+                      {(l.utm_medium || l.utm_campaign) && (
+                        <div className="text-xs text-ink/45">{[l.utm_medium, l.utm_campaign].filter(Boolean).join(" · ")}</div>
+                      )}
+                    </td>
+                    <td className="max-w-xs px-3 py-2.5 text-ink/60">
+                      <span className="line-clamp-2">{l.message ?? "—"}</span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}
+
+// ── Demandes de groupe (7 pers. et +) ───────────────────────────────────────
+// Lit la table Supabase `group_leads` (demandes du formulaire affiché dans le moteur quand
+// aucun hébergement ni combo ne tient tout le groupe). RLS : lecture réservée aux authentifiés.
+type GroupLead = {
+  id: string;
+  created_at: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  check_in: string | null;
+  check_out: string | null;
+  flexible_dates: boolean;
+  adults: number | null;
+  children: number | null;
+  infants: number | null;
+  people: number | null;
+  message: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+};
+
+function groupSize(l: GroupLead): string {
+  const parts: string[] = [];
+  if (l.adults) parts.push(`${l.adults} ad.`);
+  if (l.children) parts.push(`${l.children} enf.`);
+  if (l.infants) parts.push(`${l.infants} béb.`);
+  const total = l.people ?? (l.adults ?? 0) + (l.children ?? 0);
+  return parts.length ? `${total} · ${parts.join(" ")}` : total ? String(total) : "—";
+}
+
+function GroupLeadsPanel({ range }: { range: string }) {
+  const [leads, setLeads] = useState<GroupLead[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const days = RANGES.find((r) => r.key === range)?.days ?? null;
+    const since = days ? new Date(Date.now() - days * 86_400_000).toISOString() : null;
+    void (async () => {
+      let lq = supabase
+        .from("group_leads")
+        .select(
+          "id,created_at,first_name,last_name,email,phone,check_in,check_out,flexible_dates,adults,children,infants,people,message,utm_source,utm_medium,utm_campaign",
+        )
+        .order("created_at", { ascending: false })
+        .limit(2000);
+      if (since) lq = lq.gte("created_at", since);
+      const lr = await lq;
+      if (!alive) return;
+      if (lr.error) setErr(lr.error.message);
+      else {
+        setErr(null);
+        setLeads((lr.data ?? []) as unknown as GroupLead[]);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [range]);
+
+  const demandes = leads?.length ?? 0;
+  const avg =
+    demandes > 0
+      ? Math.round(leads!.reduce((s, l) => s + (l.people ?? (l.adults ?? 0) + (l.children ?? 0)), 0) / demandes)
+      : 0;
+
+  return (
+    <>
+      {err && <div className="rounded-xl2 border border-red-200 bg-red-50 p-4 text-sm text-red-700">Erreur : {err}</div>}
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile label="Demandes de groupe" value={demandes} accent="emerald" />
+        <StatTile label="Taille moyenne" value={avg > 0 ? `${avg} pers.` : "—"} accent="teal" />
+      </section>
+
+      <section className="card overflow-hidden p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h2 className="font-display text-lg text-ink">
+            Demandes de groupe <span className="text-sm font-normal text-ink/45">· {demandes}</span>
+          </h2>
+          <span className="rounded-full bg-teal-deep/10 px-2.5 py-1 text-xs font-semibold text-teal-deep">7 pers. et +</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[900px] border-collapse text-sm">
+            <thead>
+              <tr className="border-y border-ink/10 bg-cream/60 text-left text-xs uppercase tracking-wide text-ink/50">
+                <th className="px-3 py-2 font-semibold">Date</th>
+                <th className="px-3 py-2 font-semibold">Client</th>
+                <th className="px-3 py-2 font-semibold">Contact</th>
+                <th className="px-3 py-2 font-semibold">Dates souhaitées</th>
+                <th className="px-3 py-2 font-semibold">Groupe</th>
+                <th className="px-3 py-2 font-semibold">Source</th>
+                <th className="px-3 py-2 font-semibold">Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!leads ? (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-ink/45">Chargement…</td>
+                </tr>
+              ) : leads.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-ink/45">Aucune demande de groupe sur cette période.</td>
+                </tr>
+              ) : (
+                leads.map((l) => (
+                  <tr key={l.id} className="border-b border-ink/5 align-top hover:bg-cream/40">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-ink/70">{new Date(l.created_at).toLocaleDateString("fr-FR")}</td>
+                    <td className="px-3 py-2.5 font-medium text-ink">{[l.first_name, l.last_name].filter(Boolean).join(" ") || "—"}</td>
+                    <td className="px-3 py-2.5 text-ink/70">
+                      <div>{l.email ?? "—"}</div>
+                      {l.phone && <div className="text-xs text-ink/50">{l.phone}</div>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-ink/70">
+                      {l.flexible_dates ? "Flexibles" : l.check_in && l.check_out ? `${l.check_in} → ${l.check_out}` : "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-ink/70">{groupSize(l)}</td>
                     <td className="px-3 py-2.5 text-ink/70">
                       {l.utm_source || "Direct"}
                       {(l.utm_medium || l.utm_campaign) && (

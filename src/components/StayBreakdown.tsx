@@ -31,6 +31,7 @@ export function StayBreakdown({ hideTotal = false }: { hideTotal?: boolean } = {
             value={money(cr.rate.totalGross)}
           />
         ))}
+        <div className="pt-0.5 text-xs italic text-ink/50">{t("combo.adjacency")}</div>
         {selectedProducts.map((p) => (
           <Row
             key={p.id}

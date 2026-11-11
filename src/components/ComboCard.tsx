@@ -54,6 +54,10 @@ export function ComboCard({
         ))}
       </div>
 
+      <p className="flex items-center gap-1.5 border-t border-ink/10 bg-white px-5 py-2.5 text-xs text-ink/55">
+        <IconUsers className="h-3.5 w-3.5 shrink-0 text-teal-deep/60" /> {t("combo.adjacency")}
+      </p>
+
       <div className="flex items-center justify-between gap-4 border-t border-ink/10 bg-cream/50 px-5 py-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-teal-deep/70">{t("combo.total")}</p>

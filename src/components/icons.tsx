@@ -37,6 +37,15 @@ export const IconCheck = (p: SVGProps<SVGSVGElement>) => (
     <path d="m5 13 4 4L19 7" />
   </svg>
 );
+// Fauteuil roulant (symbole international d'accessibilité / PMR).
+export const IconWheelchair = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="11" cy="4" r="1.6" />
+    <path d="M11 6.2v5.3h5l2.4 4.8" />
+    <path d="M11 8.6h4.2" />
+    <circle cx="11.2" cy="16.4" r="5.4" />
+  </svg>
+);
 // Cloche de service (dôme qui couvre l'assiette) — pour le dîner.
 export const IconCloche = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>

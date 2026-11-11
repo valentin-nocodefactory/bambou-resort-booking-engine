@@ -67,9 +67,6 @@ export interface Guest {
   nationalityCode: string;
   sendMarketingEmails: boolean;
   notes: string;
-  // Combo 2 chambres + groupe 100 % adultes : consentement à l'attribution de chambres
-  // communicantes/attenantes selon dispo (priorité aux familles avec jeunes enfants). Bloquant.
-  comboConsent: boolean;
 }
 
 const emptyGuest: Guest = {
@@ -80,7 +77,6 @@ const emptyGuest: Guest = {
   nationalityCode: "FR",
   sendMarketingEmails: false,
   notes: "",
-  comboConsent: false,
 };
 
 // Note ajoutée AUTOMATIQUEMENT dans les notes de réservation dès qu'il y a un bébé en berceau

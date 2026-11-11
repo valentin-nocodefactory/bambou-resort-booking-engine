@@ -245,6 +245,14 @@ export const api = {
       why: "Enregistre une vue / une demande du formulaire villa dans le back-office (Supabase) → dashboard.",
     }).catch(() => ({ ok: false })),
 
+  // Demande de logement de groupe (7 pers. et +) : aucun hébergement ne tient tout le groupe
+  // dans le moteur → formulaire de mise en relation. Best-effort : ne bloque jamais l'UX.
+  groupLead: (payload: Record<string, unknown>) =>
+    post<{ ok: boolean }>("group-lead", payload, {
+      label: "Demande groupe",
+      why: "Enregistre une demande de logement de groupe (7 pers. et +) dans le back-office (Supabase) → dashboard + e-mail équipe via n8n.",
+    }).catch(() => ({ ok: false })),
+
   // Suivi de panier (funnel) → n8n via le Worker. Best-effort : n'échoue jamais l'UI.
   track: (payload: unknown): Promise<{ ok: boolean }> =>
     post<{ ok: boolean }>("track", payload, {

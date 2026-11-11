@@ -3,7 +3,7 @@ import { includedMeals, roomBenefits, stayCoversNight } from "../lib/shaping";
 import { qcMeal } from "../lib/quebec";
 import { useBooking } from "../state/booking";
 import type { ShapedRoom } from "../types/mews";
-import { IconWave, IconLeaf, IconStairs, IconGroundFloor, IconCroissant, IconCloche, IconStar, IconPalm, IconSparkles } from "./icons";
+import { IconWave, IconLeaf, IconStairs, IconGroundFloor, IconCroissant, IconCloche, IconStar, IconPalm, IconSparkles, IconWheelchair } from "./icons";
 import { t, type TKey } from "../i18n";
 
 type IconC = ComponentType<SVGProps<SVGSVGElement>>;
@@ -19,6 +19,7 @@ const BENEFIT: Record<string, { key: TKey; Icon: IconC }> = {
   quiet: { key: "benefit.quiet", Icon: IconPalm },
   floor: { key: "benefit.floor", Icon: IconStairs },
   ground: { key: "benefit.ground", Icon: IconGroundFloor },
+  accessible: { key: "benefit.accessible", Icon: IconWheelchair },
 };
 
 export function benefitTags(room: ShapedRoom): Tag[] {

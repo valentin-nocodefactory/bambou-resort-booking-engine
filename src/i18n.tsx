@@ -199,11 +199,6 @@ const DICT = {
   "guest.err.email": { fr: "E-mail invalide.", en: "Invalid email." },
   "guest.err.telephone": { fr: "Numéro de téléphone invalide.", en: "Invalid phone number." },
   "guest.err.telephoneRequired": { fr: "Numéro de téléphone requis.", en: "Phone number required." },
-  "guest.err.comboConsent": { fr: "Merci de confirmer votre accord pour l'attribution des 2 chambres.", en: "Please confirm your agreement on the 2-room assignment." },
-  "guest.comboConsent": {
-    fr: "Je comprends et j'accepte que les 2 chambres soient communicantes ou attenantes selon les disponibilités — la priorité étant donnée aux familles avec jeunes enfants.",
-    en: "I understand and agree that the 2 rooms will be communicating or adjacent subject to availability — priority is given to families with young children.",
-  },
   "guest.title": { fr: "Vos informations", en: "Your details" },
   "guest.subtitle": { fr: "Le voyageur principal de la réservation.", en: "The main guest for the booking." },
   "guest.backLabel": { fr: "Retour aux chambres", en: "Back to rooms" },
@@ -338,8 +333,32 @@ const DICT = {
   "results.ourAccommodations": { fr: "Nos hébergements", en: "Our accommodations" },
   "results.subtitle": { fr: "Choisissez votre cocon, comparez les tarifs.", en: "Choose your cocoon, compare the rates." },
   "results.retry": { fr: "Réessayer", en: "Try again" },
-  "results.emptyTitle": { fr: "Aucune disponibilité pour ces dates", en: "No availability for these dates" },
-  "results.emptyBody": { fr: "Essayez d'autres dates ou ajustez le nombre de voyageurs. Nos plus beaux bungalows partent vite.", en: "Try other dates or adjust the number of guests. Our finest bungalows go fast." },
+  "results.emptyTitle": { fr: "Nous n'avons plus d'hébergements disponibles pour le moment", en: "No accommodations available at the moment" },
+  "results.emptyBody": { fr: "Veuillez contacter l'accueil pour être inscrit à la liste d'attente :", en: "Please contact the front desk to join the waiting list:" },
+  "results.waitlistCta": { fr: "Écrire à l'accueil", en: "Email the front desk" },
+
+  // Formulaire « logement de groupe » (7 pers. et +)
+  "group.title": { fr: "Logements pour les groupes", en: "Group accommodation" },
+  "group.subtitle": {
+    fr: (p) => `Votre groupe de ${p.count} personnes dépasse la capacité d'un hébergement unique.`,
+    en: (p) => `Your group of ${p.count} exceeds the capacity of a single accommodation.`,
+  },
+  "group.intro": {
+    fr: "Laissez-nous vos coordonnées : notre équipe vous recontacte avec des offres de logements adaptées à votre groupe.",
+    en: "Leave us your details: our team will get back to you with accommodation offers tailored to your group.",
+  },
+  "group.message": { fr: "Votre message (facultatif)", en: "Your message (optional)" },
+  "group.messagePlaceholder": {
+    fr: "Précisez vos besoins : nombre de chambres, occasion, budget…",
+    en: "Tell us your needs: number of rooms, occasion, budget…",
+  },
+  "group.submit": { fr: "Recevoir les offres de logements de groupe", en: "Get group accommodation offers" },
+  "group.sentTitle": { fr: "Demande envoyée !", en: "Request sent!" },
+  "group.sentBody": {
+    fr: "Merci ! Notre équipe revient vers vous très vite avec des offres de logements pour votre groupe.",
+    en: "Thank you! Our team will get back to you shortly with accommodation offers for your group.",
+  },
+  "group.sentCta": { fr: "Nouvelle recherche", en: "New search" },
 
   // ── Combo 2 chambres (groupe trop grand pour une seule chambre) ──────────────
   "combo.heading": { fr: "Votre groupe ne tient pas dans une seule chambre", en: "Your group doesn't fit in a single room" },
@@ -348,6 +367,10 @@ const DICT = {
   "combo.altSubheading": { fr: "Pour un groupe, combinez 2 chambres dans le même hébergement — chacun son espace, un seul paiement.", en: "For a group, combine 2 rooms in the same property — more space, single payment." },
   "combo.badge": { fr: (p) => `Combo 2 chambres · ${p.count} personnes`, en: (p) => `2-room combo · ${p.count} guests` },
   "combo.note": { fr: "Même hébergement · 1 seul paiement", en: "Same property · single payment" },
+  "combo.adjacency": {
+    fr: "L'hôtel fera le maximum pour que vos 2 chambres soient mitoyennes.",
+    en: "The hotel will do its utmost to allocate 2 adjoining rooms.",
+  },
   "combo.roomLabel": { fr: (p) => `Chambre ${p.n}`, en: (p) => `Room ${p.n}` },
   "combo.roomOcc": { fr: (p) => `${p.count} pers.`, en: (p) => `${p.count} guests` },
   "combo.beds": { fr: (p) => `${p.count} couchages`, en: (p) => `${p.count} beds` },
@@ -370,6 +393,7 @@ const DICT = {
   "benefit.quiet": { fr: "Sans vis-à-vis", en: "Not overlooked" },
   "benefit.floor": { fr: "1er étage", en: "Upper floor" },
   "benefit.ground": { fr: "Plain-pied", en: "Ground floor" },
+  "benefit.accessible": { fr: "Accès PMR", en: "Wheelchair accessible" },
   "roomCard.from": { fr: "dès", en: "from" },
   "roomCard.totalLine": { fr: (p) => `total · ${p.nights} nuit${(p.nights as number) > 1 ? "s" : ""} · ${p.rates} tarif${(p.rates as number) > 1 ? "s" : ""}`, en: (p) => `total · ${p.nights} night${(p.nights as number) > 1 ? "s" : ""} · ${p.rates} rate${(p.rates as number) > 1 ? "s" : ""}` },
   "roomCard.viewDetails": { fr: "Voir le détail", en: "View details" },

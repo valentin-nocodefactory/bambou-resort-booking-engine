@@ -18,6 +18,9 @@ export interface Env {
   // Webhook n8n DÉDIÉ aux demandes de villa (notif équipe / CRM). Distinct de
   // WEBHOOK_EVENTS pour ne pas polluer le flux paniers (schéma booking-event).
   WEBHOOK_VILLA?: string;
+  // Webhook n8n DÉDIÉ aux demandes de groupe (7 pers. et +) → e-mail reservation@hotelbambou.fr.
+  // Optionnel : à défaut, le handler group-lead retombe sur WEBHOOK_VILLA (n8n branche sur `event`).
+  WEBHOOK_GROUP?: string;
   // Supabase (back-office) — URL + clé ANON publiques. Lecture de la table `villas`.
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
