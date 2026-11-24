@@ -251,6 +251,16 @@ const DICT = {
     en: "Tick to receive the booking link for your transfer to / from Aimé Césaire airport by email. No commitment.",
   },
   "extras.transferBadge": { fr: "Sur demande", en: "On request" },
+  // Précisions « anniversaire enfant » (affichées quand l'extra déco anniversaire enfant est pris)
+  "extras.childBdayTitle": { fr: "Décoration anniversaire enfant", en: "Child birthday decoration" },
+  "extras.childBdaySubtitle": { fr: "Pour préparer la surprise, merci de préciser :", en: "To prepare the surprise, please tell us:" },
+  "extras.childBdayAge": { fr: "Âge de l'enfant", en: "Child's age" },
+  "extras.childBdayAgePlaceholder": { fr: "Ex. 7", en: "e.g. 7" },
+  "extras.childBdayYears": { fr: "ans", en: "yrs" },
+  "extras.childBdaySex": { fr: "Sexe de l'enfant", en: "Child's sex" },
+  "extras.childBdayGirl": { fr: "Fille", en: "Girl" },
+  "extras.childBdayBoy": { fr: "Garçon", en: "Boy" },
+  "extras.childBdayError": { fr: "Merci d'indiquer l'âge et le sexe de l'enfant pour la décoration d'anniversaire.", en: "Please provide the child's age and sex for the birthday decoration." },
 
   // ── Catégories d'extras (shaping.productCategory) ─────────────────────────
   "prodCat.food": { fr: "Restauration", en: "Dining" },
@@ -293,6 +303,7 @@ const DICT = {
   "payment.acceptPrefix": { fr: "J'accepte les", en: "I accept the" },
   "payment.termsLink": { fr: "conditions générales", en: "terms and conditions" },
   "payment.acceptSuffix": { fr: "de vente et la politique d'annulation.", en: "of sale and the cancellation policy." },
+  "payment.caution": { fr: "Une caution de 150 € sera demandée sous forme d'empreinte bancaire, conformément à nos conditions générales de vente.", en: "A €150 deposit will be requested as a card pre-authorization, in accordance with our terms and conditions of sale." },
   "payment.unavailable": { fr: "Cette chambre vient d'être réservée pour ces dates. Relancez une recherche pour voir les disponibilités à jour.", en: "This room was just booked for these dates. Run a new search to see up-to-date availability." },
   "payment.editSearch": { fr: "Modifier la recherche", en: "Edit search" },
   "payment.processing": { fr: "Traitement…", en: "Processing…" },

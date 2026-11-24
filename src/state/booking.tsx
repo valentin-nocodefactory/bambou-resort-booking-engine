@@ -12,7 +12,15 @@ import { api } from "../lib/api";
 import { getLang } from "../lib/lang";
 import { getUtms } from "../lib/utm";
 import { nights as countNights } from "../lib/format";
-import { buildRooms, shapeProducts, cheapestDrinkProduct, stayCoversNight, type Combo } from "../lib/shaping";
+import {
+  buildRooms,
+  shapeProducts,
+  cheapestDrinkProduct,
+  stayCoversNight,
+  isUpsellWithinLeadTime,
+  isChildBirthdayProduct,
+  type Combo,
+} from "../lib/shaping";
 import { REVEILLON_REMISE_IDS } from "../lib/reveillon";
 import { setQuebecLocale } from "../lib/quebec";
 import {
@@ -78,6 +86,12 @@ const emptyGuest: Guest = {
   sendMarketingEmails: false,
   notes: "",
 };
+
+// Précisions saisies quand la « décoration anniversaire ENFANT » est sélectionnée (cf.
+// isChildBirthdayProduct). Transmises en note de réservation Mews (back-office). Hors URL
+// (données perso, utilisées au moment de la création de résa — avant toute redirection paiement).
+export type ChildBirthday = { age: string; sex: "" | "fille" | "garcon" };
+const emptyChildBirthday: ChildBirthday = { age: "", sex: "" };
 
 // Note ajoutée AUTOMATIQUEMENT dans les notes de réservation dès qu'il y a un bébé en berceau
 // (cf. effet dans BookingProvider). Retirée si le bébé est enlevé.
@@ -242,6 +256,10 @@ interface BookingContextValue extends BookingState {
   clearSelection: () => void;
   toggleProduct: (id: string) => void;
   setAirportTransfer: (v: boolean) => void; // extra hors Mews (relance n8n)
+  // Précisions « anniversaire enfant » (âge + sexe) — saisies à l'étape Extras, envoyées en
+  // note de réservation Mews.
+  childBirthday: ChildBirthday;
+  setChildBirthday: (p: Partial<ChildBirthday>) => void;
   setGuest: (p: Partial<Guest>) => void;
   setCreated: (r: ReservationCreateResult | null) => void;
   goTo: (step: Step) => void;
@@ -289,6 +307,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     return !!(deep && u.roomId && u.checkIn && u.checkOut);
   });
   const [guest, setGuestState] = useState<Guest>(() => ({ ...emptyGuest, ...readGuest() }));
+  const [childBirthday, setChildBirthdayState] = useState<ChildBirthday>(emptyChildBirthday);
   const [created, setCreatedState] = useState<ReservationCreateResult | null>(null);
   const [cartId, setCartId] = useState<string>(loadCartId);
 
@@ -372,10 +391,26 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   // aux clients » côté Mews (obligatoire pour être commandables) mais ne doivent JAMAIS
   // apparaître dans notre UI/panier — ils sont ajoutés en coulisses à la création (cf. Payment).
   const products = useMemo(
-    () => shapeProducts(hotel).filter((p) => !REVEILLON_REMISE_IDS.includes(p.id)),
-    [hotel],
+    () =>
+      shapeProducts(hotel)
+        .filter((p) => !REVEILLON_REMISE_IDS.includes(p.id))
+        // Extras à délai de vente (déco anniversaire 72 h, accueil romantique 24 h) : retirés du
+        // catalogue à moins de X h de l'arrivée → invisibles ET hors panier/total/réservation.
+        .filter((p) => isUpsellWithinLeadTime(p.name, state.checkIn)),
+    [hotel, state.checkIn],
   );
   const imageBaseUrl = hotel?.ImageBaseUrl ?? "";
+
+  // Un extra devenu indisponible (délai de vente dépassé, ou hors catalogue) est RETIRÉ du panier —
+  // sinon un lien profond (?products=…) le ferait réapparaître au total et à la réservation. Ne
+  // tourne qu'une fois le catalogue chargé (sans quoi il viderait productIds prématurément).
+  useEffect(() => {
+    if (!hotel) return;
+    setState((s) => {
+      const kept = s.productIds.filter((id) => products.some((p) => p.id === id));
+      return kept.length === s.productIds.length ? s : { ...s, productIds: kept };
+    });
+  }, [hotel, products]);
 
   const patch = useCallback((p: Partial<BookingState>) => setState((s) => ({ ...s, ...p })), []);
 
@@ -526,6 +561,11 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const setChildBirthday: BookingContextValue["setChildBirthday"] = useCallback(
+    (p) => setChildBirthdayState((c) => ({ ...c, ...p })),
+    [],
+  );
+
   const setGuest: BookingContextValue["setGuest"] = useCallback((p) => setGuestState((g) => ({ ...g, ...p })), []);
 
   const setCreated: BookingContextValue["setCreated"] = useCallback((r) => {
@@ -541,6 +581,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setSelectedCombo(null);
     setVoucherConfigState(null);
     setGuestState(emptyGuest);
+    setChildBirthdayState(emptyChildBirthday);
     setCreatedState(null);
     setState({ ...defaults });
     setCartId(newCartId()); // nouveau panier
@@ -696,6 +737,11 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     products: selectedProducts.map((p) => ({ id: p.id, name: p.name, priceEur: p.priceEur })),
     // Extra hors Mews : intérêt « transfert aéroport » (booléen) → n8n déclenche la relance.
     airportTransfer: state.airportTransfer,
+    // Précisions « anniversaire enfant » (âge + sexe) si l'extra est pris → back-office (+ note Mews).
+    childBirthday:
+      selectedProducts.some((p) => isChildBirthdayProduct(p.name)) && (childBirthday.age || childBirthday.sex)
+        ? { age: childBirthday.age || null, sex: childBirthday.sex || null }
+        : null,
     totals: { room: roomTotal, products: productsTotal, grand: grandTotal },
     customer: {
       firstName: guest.firstName,
@@ -760,6 +806,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     clearSelection,
     toggleProduct,
     setAirportTransfer,
+    childBirthday,
+    setChildBirthday,
     setGuest,
     setCreated,
     goTo,

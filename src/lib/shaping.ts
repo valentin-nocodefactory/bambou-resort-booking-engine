@@ -14,7 +14,7 @@ import type {
   ShapedRate,
   ShapedRoom,
 } from "../types/mews";
-import { loc } from "./format";
+import { loc, toUtc } from "./format";
 import { getLang } from "./lang";
 import { t, type TKey } from "../i18n";
 
@@ -583,3 +583,38 @@ const CHARGING_LABELS: Record<string, { fr: string; en: string }> = {
   PerPersonPerTimeUnit: { fr: "par personne / nuit", en: "per person / night" },
 };
 export const chargingLabel = (mode: string) => CHARGING_LABELS[mode]?.[getLang()] ?? "";
+
+// ── Extras à délai de vente (préparation requise) ────────────────────────────
+// Certains extras ne peuvent plus être honorés passé un délai avant l'arrivée : on les
+// RETIRE totalement du parcours (affichage + panier) à moins de X h de l'arrivée. L'arrivée
+// est ancrée à MINUIT (heure hôtel) du jour de check-in — cf. toUtc() (choix métier client).
+const UPSELL_LEAD_TIME_HOURS: { test: RegExp; hours: number }[] = [
+  { test: /anniversaire/i, hours: 72 },            // Décorations anniversaire (Enfant & Adulte)
+  { test: /douce escale|romantique/i, hours: 24 }, // Douce escale – Accueil romantique
+];
+
+// Heures restantes jusqu'à l'arrivée (minuit local hôtel du jour d'arrivée). null si date absente/invalide.
+export function hoursUntilArrival(checkIn: string, now: number = Date.now()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(checkIn)) return null;
+  const arrivalMs = Date.parse(toUtc(checkIn)); // minuit local hôtel (UTC−4), cohérent avec la résa
+  if (!Number.isFinite(arrivalMs)) return null;
+  return (arrivalMs - now) / 3_600_000;
+}
+
+// Cet extra est-il encore proposable pour ces dates ? Faux UNIQUEMENT pour un produit à délai
+// (anniv 72 h, accueil romantique 24 h) quand on est à moins de ce délai de l'arrivée (ou arrivée
+// passée). Tout autre produit, ou une date absente, reste proposable (le choix des dates est en amont).
+export function isUpsellWithinLeadTime(name: string, checkIn: string, now: number = Date.now()): boolean {
+  const rule = UPSELL_LEAD_TIME_HOURS.find((r) => r.test.test(name));
+  if (!rule) return true;
+  const h = hoursUntilArrival(checkIn, now);
+  if (h == null) return true;
+  return h >= rule.hours;
+}
+
+// Produit « décoration anniversaire ENFANT » (hôtel : « Joyeux Séjour – Anniversaire Enfant »).
+// → déclenche la saisie de l'âge + du sexe de l'enfant (transmis en note de réservation Mews).
+// L'« Anniversaire Adulte » et l'« Anniversaire » générique de Culture Créole N'en relèvent pas.
+export function isChildBirthdayProduct(name: string): boolean {
+  return /anniversaire/i.test(name) && /enfant|child|kid/i.test(name);
+}

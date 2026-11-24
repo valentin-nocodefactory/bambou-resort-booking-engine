@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useBooking } from "../state/booking";
 import { t } from "../i18n";
 import { money } from "../lib/format";
-import { layoutProducts, upgradeRooms, isIncludedMealExtra } from "../lib/shaping";
+import { layoutProducts, upgradeRooms, isIncludedMealExtra, isChildBirthdayProduct } from "../lib/shaping";
 import { StepLayout } from "../components/StepLayout";
 import { UpsellCard } from "../components/UpsellCard";
 import { IconArrowRight, IconCheck, IconSparkles } from "../components/icons";
@@ -22,14 +22,35 @@ export function Extras() {
     selectedRoom,
     selectedRate,
     selectedCombo,
+    selectedProducts,
+    childBirthday,
+    setChildBirthday,
     availableRooms,
     grandTotal,
     goTo,
   } = useBooking();
 
+  const [bdayError, setBdayError] = useState(false);
+
   useEffect(() => {
     if (!selectedRoom || !selectedRate) goTo("results");
   }, [selectedRoom, selectedRate, goTo]);
+
+  // Déco anniversaire ENFANT sélectionnée → on exige l'âge + le sexe (envoyés en note Mews).
+  const needsChildBirthday = useMemo(
+    () => selectedProducts.some((p) => isChildBirthdayProduct(p.name)),
+    [selectedProducts],
+  );
+  const childBirthdayComplete = childBirthday.age.trim() !== "" && childBirthday.sex !== "";
+
+  // Passage au paiement : bloqué tant que les précisions anniversaire enfant manquent.
+  function tryContinue() {
+    if (needsChildBirthday && !childBirthdayComplete) {
+      setBdayError(true);
+      return;
+    }
+    goTo("payment");
+  }
 
   // On n'affiche QUE les extras de l'hébergement de la chambre choisie (step 2) :
   // un produit d'une autre config Mews est refusé à la réservation. De plus, à l'Hôtel
@@ -142,6 +163,68 @@ export function Extras() {
           </div>
         )}
 
+        {/* Précisions « anniversaire enfant » : affichées dès que l'extra déco anniversaire enfant
+            est sélectionné. Âge + sexe OBLIGATOIRES → transmis en note de réservation Mews. */}
+        {needsChildBirthday && (
+          <section className="rounded-2xl border border-creole/30 bg-creole/5 p-5">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="text-2xl leading-none" aria-hidden>
+                🎂
+              </span>
+              <div>
+                <h2 className="font-display text-lg text-teal-deep">{t("extras.childBdayTitle")}</h2>
+                <p className="text-xs text-ink/60">{t("extras.childBdaySubtitle")}</p>
+              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium text-ink/80">{t("extras.childBdayAge")}</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={17}
+                    step={1}
+                    value={childBirthday.age}
+                    onChange={(e) => setChildBirthday({ age: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                    placeholder={t("extras.childBdayAgePlaceholder")}
+                    className="field-input w-24"
+                    aria-label={t("extras.childBdayAge")}
+                  />
+                  <span className="text-sm text-ink/55">{t("extras.childBdayYears")}</span>
+                </div>
+              </label>
+              <div>
+                <span className="mb-1 block text-sm font-medium text-ink/80">{t("extras.childBdaySex")}</span>
+                <div className="flex gap-2">
+                  {([
+                    ["fille", "extras.childBdayGirl"],
+                    ["garcon", "extras.childBdayBoy"],
+                  ] as const).map(([val, key]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setChildBirthday({ sex: val })}
+                      aria-pressed={childBirthday.sex === val}
+                      className={`flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition ${
+                        childBirthday.sex === val
+                          ? "border-turquoise bg-turquoise/10 text-teal-deep ring-1 ring-turquoise"
+                          : "border-ink/15 bg-white text-ink/70 hover:border-turquoise/60"
+                      }`}
+                    >
+                      {t(key)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {bdayError && !childBirthdayComplete && (
+              <p className="mt-3 text-xs font-medium text-red-600">{t("extras.childBdayError")}</p>
+            )}
+          </section>
+        )}
+
         {/* Barre d'action collante : toujours visible sans scroller */}
         <div className="sticky bottom-0 z-20 mt-2 border-t border-ink/10 bg-cream/95 py-3 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
@@ -151,10 +234,10 @@ export function Extras() {
               <span className="ml-1 text-[11px] text-ink/45">{t("extras.taxesIncl")}</span>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => goTo("payment")} className="btn-link hidden sm:inline-flex">
+              <button type="button" onClick={tryContinue} className="btn-link hidden sm:inline-flex">
                 {t("extras.skip")}
               </button>
-              <button type="button" onClick={() => goTo("payment")} className="btn-primary">
+              <button type="button" onClick={tryContinue} className="btn-primary">
                 {t("extras.continueToPayment")} <IconArrowRight className="h-4 w-4" />
               </button>
             </div>

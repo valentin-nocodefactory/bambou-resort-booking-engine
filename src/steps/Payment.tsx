@@ -4,6 +4,7 @@ import { ApiError, api, errorMessage } from "../lib/api";
 import { eur, money, fmtDate, toUtc } from "../lib/format";
 import { qcMeal } from "../lib/quebec";
 import { reveillonRemiseIds, hasDemiPensionDinner } from "../lib/reveillon";
+import { isChildBirthdayProduct } from "../lib/shaping";
 import { saveConfirmationSnapshot } from "../lib/confirmationSnapshot";
 import { StepLayout } from "../components/StepLayout";
 import { SecureBadge } from "../components/DataBadge";
@@ -28,6 +29,7 @@ export function Payment() {
     productIds,
     products,
     selectedProducts,
+    childBirthday,
     guest,
     grandTotal,
     airportTransfer,
@@ -79,6 +81,15 @@ export function Payment() {
       checkOut,
       hasDinner: hasDemiPensionDinner(selectedProducts),
     });
+    // Précisions « anniversaire enfant » (âge + sexe) → consignées en note de réservation Mews
+    // (back-office), en plus des demandes particulières du client.
+    const childBdayNote =
+      selectedProducts.some((p) => isChildBirthdayProduct(p.name)) && (childBirthday.age || childBirthday.sex)
+        ? `Anniversaire enfant : ${childBirthday.age ? `${childBirthday.age} ans` : "âge non précisé"}, ${
+            childBirthday.sex === "fille" ? "fille" : childBirthday.sex === "garcon" ? "garçon" : "sexe non précisé"
+          }`
+        : "";
+    const mainNotes = [guest.notes.trim(), childBdayNote].filter(Boolean).join("\n") || undefined;
     try {
       const reservations = selectedCombo
         ? [selectedCombo.a, selectedCombo.b].map((cr, i) => {
@@ -93,7 +104,7 @@ export function Payment() {
               infants: cr.occupancy.infants,
               productIds: ids.length ? ids : undefined,
               voucherCode: voucherCode || undefined,
-              notes: i === 0 ? guest.notes.trim() || undefined : undefined,
+              notes: i === 0 ? mainNotes : undefined,
             };
           })
         : [
@@ -107,7 +118,7 @@ export function Payment() {
               infants,
               productIds: [...safeProductIds, ...remiseIds].length ? [...safeProductIds, ...remiseIds] : undefined,
               voucherCode: voucherCode || undefined,
-              notes: guest.notes.trim() || undefined,
+              notes: mainNotes,
             },
           ];
       const result = await api.createReservation({
@@ -241,6 +252,12 @@ export function Payment() {
               ? t("payment.methodOnlineDesc")
               : t("payment.methodArrivalDesc")}
           </p>
+        </div>
+
+        {/* Caution (empreinte CB) — information affichée avant l'acceptation des CGV */}
+        <div className="flex items-start gap-2.5 rounded-xl2 border border-ink/10 bg-cream/70 p-4 text-sm text-ink/75">
+          <IconShield className="mt-0.5 h-4 w-4 shrink-0 text-teal-deep/70" />
+          <span>{t("payment.caution")}</span>
         </div>
 
         {/* CGV */}
