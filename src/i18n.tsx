@@ -123,9 +123,9 @@ const DICT = {
   "villaForm.errDatesOrder": { fr: "Le départ doit être après l'arrivée.", en: "Check-out must be after check-in." },
   "villaForm.errPeople": { fr: "Au moins 1 personne.", en: "At least 1 guest." },
   "villaForm.errVilla": { fr: "Sélectionnez au moins une villa.", en: "Select at least one villa." },
-  "villaForm.errHolidayMin": {
-    fr: "Pendant les fêtes (séjour couvrant le 24/12 ou le 31/12), un minimum de 6 nuits est demandé en villa.",
-    en: "During the holidays (stay covering 24/12 or 31/12), a minimum 6-night stay is required for villas.",
+  "villaForm.errMinNights": {
+    fr: "Un séjour minimum de 6 nuits est demandé pour une villa.",
+    en: "A minimum 6-night stay is required for villas.",
   },
   "villaForm.errPhone": { fr: "Numéro de téléphone invalide.", en: "Invalid phone number." },
   "villaForm.successTitle": { fr: "Demande envoyée, merci !", en: "Request sent — thank you!" },
@@ -486,6 +486,7 @@ const DICT = {
   "datePicker.nextMonth": { fr: "Mois suivant", en: "Next month" },
   "datePicker.selectDates": { fr: "Sélectionnez vos dates", en: "Select your dates" },
   "datePicker.holidayMin": { fr: (p) => `${p.count} nuits minimum pendant Noël ou le jour de l'an`, en: (p) => `${p.count}-night minimum over Christmas or New Year` },
+  "datePicker.minNights": { fr: (p) => `${p.count} nuits minimum`, en: (p) => `${p.count}-night minimum` },
   "datePicker.nights": { fr: (p) => `${p.count} nuit${Number(p.count) > 1 ? "s" : ""}`, en: (p) => `${p.count} night${Number(p.count) > 1 ? "s" : ""}` },
   "datePicker.clear": { fr: "Effacer les dates", en: "Clear dates" },
   "datePicker.apply": { fr: "Appliquer", en: "Apply" },

@@ -34,6 +34,7 @@ export function DateRangePicker({
   minDate = isoDay(0),
   blockHolidayMin = true,
   minNights = HOLIDAY_MIN_NIGHTS,
+  minNightsAlways = false,
 }: {
   checkIn: string;
   checkOut: string;
@@ -41,8 +42,10 @@ export function DateRangePicker({
   minDate?: string;
   // Applique un séjour minimum pendant les fêtes (24/12–01/01), directement dans le calendrier.
   blockHolidayMin?: boolean;
-  // Nombre de nuits minimum pendant les fêtes : 4 par défaut (moteur hôtels), 6 pour les villas.
+  // Nombre de nuits minimum : 4 par défaut (moteur hôtels, fêtes), 6 pour les villas.
   minNights?: number;
+  // Applique `minNights` à TOUTE l'année, pas seulement aux fêtes (villas).
+  minNightsAlways?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
@@ -72,16 +75,15 @@ export function DateRangePicker({
   const n = checkIn && checkOut ? nights(checkIn, checkOut) : 0;
   const weekdays = getLang() === "en" ? WEEKDAYS_EN : WEEKDAYS_FR;
 
-  // Fêtes (Noël / jour de l'an) : minimum 4 nuits. Pendant la sélection du DÉPART, toute fin
-  // qui couvrirait les fêtes avec moins de 4 nuits est refusée (grisée) → les 3 lendemains de
-  // l'arrivée sont disable, le minimum devient 4 nuits.
-  const holidayBlocks = (candidateEnd: string) =>
-    blockHolidayMin &&
+  // Séjour minimum. Hôtel : uniquement pendant les fêtes (Noël / jour de l'an), 4 nuits.
+  // Villa : `minNightsAlways` → le minimum (6 nuits) s'applique toute l'année. Pendant la
+  // sélection du DÉPART, toute fin sous le minimum applicable est refusée (grisée).
+  const belowMin = (candidateEnd: string) =>
     !!checkIn &&
     !checkOut &&
     candidateEnd > checkIn &&
     nights(checkIn, candidateEnd) < minNights &&
-    stayCoversHoliday(checkIn, candidateEnd);
+    (minNightsAlways || (blockHolidayMin && stayCoversHoliday(checkIn, candidateEnd)));
 
   function pick(day: string) {
     if (day < minDate) return;
@@ -89,8 +91,8 @@ export function DateRangePicker({
       onChange(day, ""); // démarre une nouvelle plage
     } else if (day <= checkIn) {
       onChange(day, ""); // recommence si on clique avant l'arrivée
-    } else if (holidayBlocks(day)) {
-      return; // garde-fou : séjour minimum de 4 nuits pendant les fêtes
+    } else if (belowMin(day)) {
+      return; // garde-fou : séjour minimum (fêtes à l'hôtel, toute l'année en villa)
     } else {
       onChange(checkIn, day); // fin de plage
       setTimeout(() => setOpen(false), 180);
@@ -98,7 +100,7 @@ export function DateRangePicker({
   }
 
   // Pas d'aperçu de plage sur une fin refusée (fêtes < 4 nuits).
-  const previewEnd = !checkOut && hover && checkIn && hover > checkIn && !holidayBlocks(hover) ? hover : checkOut;
+  const previewEnd = !checkOut && hover && checkIn && hover > checkIn && !belowMin(hover) ? hover : checkOut;
 
   const inRange = (d: string) =>
     checkIn && previewEnd && d > checkIn && d < previewEnd;
@@ -161,8 +163,8 @@ export function DateRangePicker({
                   ))}
                   {monthCells(mv.y, mv.m).map((day, i) => {
                     if (!day) return <span key={`b${i}`} className="h-8" />;
-                    const holidayBlocked = holidayBlocks(day);
-                    const disabled = day < minDate || holidayBlocked;
+                    const minBlocked = belowMin(day);
+                    const disabled = day < minDate || minBlocked;
                     const isStart = !!checkIn && day === checkIn;
                     const isEnd = !!previewEnd && day === previewEnd && day !== checkIn;
                     const between = inRange(day);
@@ -200,13 +202,13 @@ export function DateRangePicker({
                         >
                           {parseInt(day.slice(8), 10)}
                         </button>
-                        {/* Info-bulle au survol d'une fin refusée pendant les fêtes. */}
-                        {holidayBlocked && (
+                        {/* Info-bulle au survol d'une fin refusée (séjour sous le minimum). */}
+                        {minBlocked && (
                           <span
                             role="tooltip"
                             className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 hidden w-36 -translate-x-1/2 rounded-lg bg-marine px-2 py-1.5 text-center text-[11px] font-medium leading-tight text-cream shadow-float group-hover:block"
                           >
-                            {t("datePicker.holidayMin", { count: minNights })}
+                            {t(minNightsAlways ? "datePicker.minNights" : "datePicker.holidayMin", { count: minNights })}
                           </span>
                         )}
                       </div>

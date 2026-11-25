@@ -3,7 +3,6 @@ import { Brand } from "../components/Brand";
 import { DateRangePicker } from "../components/DateRangePicker";
 import { IconArrowRight, IconCheck, IconChevron, IconClose, IconExpand, IconMinus, IconPlus, IconUsers } from "../components/icons";
 import { EMAIL_RE, villaImg, nights } from "../lib/format";
-import { stayCoversHoliday } from "../lib/shaping";
 import { getLang } from "../lib/lang";
 import { getUtms } from "../lib/utm";
 import { api } from "../lib/api";
@@ -32,9 +31,8 @@ type VillaForm = {
   message: string;
 };
 
-// Séjour minimum en villa pendant les fêtes : 6 nuits si le séjour couvre le réveillon de Noël
-// (24/12) ou de la Saint-Sylvestre (31/12). Analogue au min hôtel (fêtes), mais 6 nuits en villa.
-const VILLA_HOLIDAY_MIN_NIGHTS = 6;
+// Séjour minimum en villa : 6 nuits, toute l'année (imposé dans le calendrier + au submit).
+const VILLA_MIN_NIGHTS = 6;
 
 const EMPTY: VillaForm = {
   firstName: "",
@@ -127,10 +125,9 @@ export function VillaPage() {
     else if (
       form.checkIn &&
       form.checkOut &&
-      stayCoversHoliday(form.checkIn, form.checkOut) &&
-      nights(form.checkIn, form.checkOut) < VILLA_HOLIDAY_MIN_NIGHTS
+      nights(form.checkIn, form.checkOut) < VILLA_MIN_NIGHTS
     )
-      errs.dates = t("villaForm.errHolidayMin");
+      errs.dates = t("villaForm.errMinNights");
     if (form.people < 1) errs.people = t("villaForm.errPeople");
     if (form.villaIds.length === 0) errs.villa = t("villaForm.errVilla");
     if (form.phone && !form.phoneValid) errs.phone = t("villaForm.errPhone");
@@ -239,7 +236,8 @@ export function VillaPage() {
                   checkIn={form.checkIn}
                   checkOut={form.checkOut}
                   onChange={(ci, co) => set({ checkIn: ci, checkOut: co })}
-                  minNights={VILLA_HOLIDAY_MIN_NIGHTS}
+                  minNights={VILLA_MIN_NIGHTS}
+                  minNightsAlways
                 />
                 <Check checked={form.flexible} onChange={(v) => set({ flexible: v })} label={t("villaForm.flexible")} className="mt-3" />
               </Field>
