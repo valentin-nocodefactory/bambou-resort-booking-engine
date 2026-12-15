@@ -144,11 +144,15 @@ export function buildRooms(
       });
     }
 
-    // On ne propose QUE des tarifs payables EN LIGNE : règlement `Automatic`
-    // (→ Mews renvoie un PaymentRequestId → redirection carte). Les tarifs en
-    // règlement `Manual` (« paiement à l'arrivée ») sont exclus : pas de résa sans paiement.
-    const payableRates = rates.filter((r) => r.settlement.isAutomatic);
-    if (!payableRates.length) continue; // aucun tarif payable en ligne → chambre non proposée
+    // En règle générale on ne propose QUE des tarifs payables EN LIGNE : règlement `Automatic`
+    // (→ Mews renvoie un PaymentRequestId → redirection carte). Les tarifs en règlement `Manual`
+    // (« paiement à l'arrivée ») sont normalement exclus : pas de résa sans paiement.
+    // EXCEPTION (mode voucher) : on laisse passer les tarifs `Manual` pour qu'ils soient VISIBLES
+    // (ex. tarif privé « Père Noël » configuré en paiement à l'arrivée dans Mews). ⚠️ Le tunnel de
+    // paiement reste en ligne — finaliser une résa sur un tel tarif peut échouer tant que son
+    // règlement n'est pas basculé « en ligne » dans Mews. Le moteur public reste online-only.
+    const payableRates = opts.allowExcludedRates ? rates : rates.filter((r) => r.settlement.isAutomatic);
+    if (!payableRates.length) continue; // aucun tarif présentable → chambre non proposée
 
     payableRates.sort((a, b) => (a.totalGross ?? Infinity) - (b.totalGross ?? Infinity));
     const fromGross = payableRates[0]?.totalGross ?? null;
