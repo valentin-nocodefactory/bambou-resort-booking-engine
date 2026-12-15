@@ -86,6 +86,14 @@ export function buildRooms(
   const groupById = new Map<string, RateGroup>(avail.RateGroups.map((g) => [g.Id, g]));
   const categoryById = new Map((hotel?.RoomCategories ?? []).map((c) => [c.Id, c]));
 
+  // Tarif « Partenaires (CSE,COS,Asso.) » : masqué par défaut (cf. EXCLUDED_RATE). En mode
+  // voucher, on ne le révèle QUE si le code ne déverrouille pas déjà SON propre tarif privé
+  // (ex. « Père Noël », IsPrivate=true) : dans ce cas, ce tarif privé EST l'offre du voucher
+  // et le CSE n'a pas à remonter. Les anciens vouchers « accès CSE » (sans tarif privé dédié)
+  // continuent, eux, d'afficher le tarif Partenaires.
+  const hasPrivateRate = avail.Rates.some((r) => r?.IsPrivate === true);
+  const revealPartnerRate = !!opts.allowExcludedRates && !hasPrivateRate;
+
   const rooms: ShapedRoom[] = [];
 
   for (const rca of avail.RoomCategoryAvailabilities) {
@@ -114,7 +122,7 @@ export function buildRooms(
     for (const [rateId, price] of byRate) {
       const rate = rateById.get(rateId);
       const name = loc(rate?.Name, "Tarif");
-      if (!opts.allowExcludedRates && isBookingExcludedRate(name)) continue; // CSE/partenaires : masqué hors canal voucher
+      if (!revealPartnerRate && isBookingExcludedRate(name)) continue; // CSE/partenaires : masqué (sauf voucher sans tarif privé dédié)
       const group = rate ? groupById.get(rate.RateGroupId) : undefined;
       rates.push({
         rateId,
