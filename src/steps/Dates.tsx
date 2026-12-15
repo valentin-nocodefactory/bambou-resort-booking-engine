@@ -130,7 +130,11 @@ export function Dates() {
       adults: form.adults,
       children: form.children,
       infants: form.infants,
-      voucherCode: "",
+      // Préserve le code du voucher actif : sans lui, Mews n'est pas interrogé avec le
+      // `VoucherCode` → le tarif privé associé (ex. « Père Noël ») n'est pas déverrouillé,
+      // et `voucherConfig` restant posé démasque le CSE. Hors voucher → "" (reset d'un code
+      // éventuellement restauré via URL).
+      voucherCode: voucherConfig?.code ?? "",
       properties: form.properties,
     });
     goTo("results");
