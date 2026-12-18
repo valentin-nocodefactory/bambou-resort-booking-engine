@@ -387,6 +387,7 @@ const DICT = {
   "combo.beds": { fr: (p) => `${p.count} couchages`, en: (p) => `${p.count} beds` },
   "combo.total": { fr: "Total", en: "Total" },
   "combo.choose": { fr: "Choisir ce combo", en: "Select this combo" },
+  "combo.rateHeading": { fr: "Conditions tarifaires · les 2 chambres", en: "Rate · both rooms" },
 
   // ── RoomCard / RoomDetailDrawer / UpsellCard / BookingSummary ──────────────
   "roomCard.viewPhotosAria": { fr: (p) => `Voir les photos de ${p.name}`, en: (p) => `View photos of ${p.name}` },

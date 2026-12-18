@@ -261,7 +261,7 @@ export function Results() {
             </div>
             <div className="space-y-4">
               {combos.slice(0, 4).map((c) => (
-                <ComboCard key={c.key} combo={c} imageBaseUrl={imageBaseUrl} onChoose={() => chooseCombo(c)} />
+                <ComboCard key={c.key} combo={c} imageBaseUrl={imageBaseUrl} onChoose={chooseCombo} />
               ))}
             </div>
           </div>
@@ -302,7 +302,7 @@ export function Results() {
           </div>
           <div className="space-y-4">
             {combos.slice(0, 4).map((c) => (
-              <ComboCard key={c.key} combo={c} imageBaseUrl={imageBaseUrl} onChoose={() => chooseCombo(c)} />
+              <ComboCard key={c.key} combo={c} imageBaseUrl={imageBaseUrl} onChoose={chooseCombo} />
             ))}
           </div>
         </div>

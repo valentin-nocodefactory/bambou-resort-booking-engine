@@ -208,7 +208,25 @@ export function buildRooms(
 
 export type Occ = { adults: number; children: number; infants: number };
 export type ComboRoom = { room: ShapedRoom; rate: ShapedRate; occupancy: Occ };
-export type Combo = { key: string; property: string; a: ComboRoom; b: ComboRoom; totalGross: number };
+// Palier tarifaire COMMUN aux 2 chambres (même rateGroup des deux côtés). Le client bascule les
+// DEUX chambres ensemble (flex ⇄ non remboursable…) — jamais une chambre dans un palier et
+// l'autre dans un autre.
+export type ComboRateOption = {
+  rateGroupId: string;
+  name: string; // nom localisé du tarif → libellé du sélecteur
+  aRate: ShapedRate; // tarif de la chambre A (Lit double) pour ce palier
+  bRate: ShapedRate; // tarif de la chambre B (Lits simples) pour ce palier
+  totalGross: number; // somme des 2 chambres pour ce palier
+  isAutomatic: boolean; // règlement en ligne (sinon paiement à l'arrivée)
+};
+export type Combo = {
+  key: string;
+  property: string;
+  a: ComboRoom; // palier SÉLECTIONNÉ (défaut : le moins cher) — ce que consomme tout l'aval
+  b: ComboRoom;
+  totalGross: number;
+  rateOptions: ComboRateOption[]; // paliers communs, du moins cher au plus cher (toggle de la carte)
+};
 
 // Répartition d'un groupe en 2 demi-occupations (A = la plus grande moitié). Chaque chambre
 // doit avoir ≥ 1 adulte (Mews exige AdultCount ≥ 1) → combo possible seulement si adults ≥ 2.
@@ -262,19 +280,49 @@ export function buildCombos(
   const sgl = roomsSmall.find((r) => usable(r) && isDecouverte(r) && isSimple(r));
   if (!dbl || !sgl) return [];
   const property = dbl.property;
-  const dblRate = dbl.rates[0];
-  const sglRate = sgl.rates[0];
-  if (!property || property !== sgl.property || !dblRate || !sglRate || dbl.fromGross == null || sgl.fromGross == null) {
+  if (!property || property !== sgl.property || !dbl.rates[0] || !sgl.rates[0] || dbl.fromGross == null || sgl.fromGross == null) {
     return [];
   }
+
+  // Paliers tarifaires COMMUNS aux 2 chambres : appariés par `rateGroupId` (les 2 Découverte
+  // partagent les mêmes groupes de tarifs côté Mews). Le client bascule les 2 chambres sur le
+  // MÊME palier (flexible / non remboursable…). Triés du moins cher au plus cher.
+  const sglByGroup = new Map<string, ShapedRate>();
+  for (const r of sgl.rates) if (r.rateGroupId && !sglByGroup.has(r.rateGroupId)) sglByGroup.set(r.rateGroupId, r);
+  const rateOptions: ComboRateOption[] = [];
+  const seen = new Set<string>();
+  for (const aRate of dbl.rates) {
+    const gid = aRate.rateGroupId;
+    if (!gid || seen.has(gid)) continue;
+    const bRate = sglByGroup.get(gid);
+    if (!bRate || aRate.totalGross == null || bRate.totalGross == null) continue;
+    seen.add(gid);
+    rateOptions.push({
+      rateGroupId: gid,
+      name: aRate.name,
+      aRate,
+      bRate,
+      totalGross: aRate.totalGross + bRate.totalGross,
+      isAutomatic: aRate.settlement.isAutomatic,
+    });
+  }
+  rateOptions.sort((x, y) => x.totalGross - y.totalGross);
+
+  // Palier par défaut = le moins cher (comportement historique). Repli si aucun groupe commun
+  // (cas limite) : le tarif le moins cher de CHAQUE chambre, en 1 palier non basculable.
+  const def = rateOptions[0];
+  const aRate = def ? def.aRate : dbl.rates[0];
+  const bRate = def ? def.bRate : sgl.rates[0];
+  const totalGross = def ? def.totalGross : dbl.fromGross + sgl.fromGross;
 
   return [
     {
       key: property + "|decouverte-double-simple",
       property,
-      a: { room: dbl, rate: dblRate, occupancy: bigOcc },
-      b: { room: sgl, rate: sglRate, occupancy: smallOcc },
-      totalGross: dbl.fromGross + sgl.fromGross,
+      a: { room: dbl, rate: aRate, occupancy: bigOcc },
+      b: { room: sgl, rate: bRate, occupancy: smallOcc },
+      totalGross,
+      rateOptions,
     },
   ];
 }
