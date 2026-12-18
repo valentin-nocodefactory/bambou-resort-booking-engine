@@ -5,6 +5,7 @@ import {
   json,
   occupancyForProperty,
   propertyByKey,
+  propertyByConfig,
   PROPERTIES,
   isIsoDate,
   clampInt,
@@ -47,7 +48,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // Mode voucher : un booking engine custom unique (catégories d'âge de `voucherProperty`).
   // Sinon : hébergements demandés (whitelist stricte ; vide/absent → tous).
   const voucherConfigId = typeof b.voucherConfigId === "string" && b.voucherConfigId ? b.voucherConfigId : undefined;
-  const voucherProp = voucherConfigId ? propertyByKey(b.voucherProperty) : undefined;
+  // Catégories d'âge déduites de la CONFIG elle-même quand elle correspond à un hébergement
+  // connu (hôtel/créole/villas) — comme le fait le booking engine Mews — au lieu de se fier au
+  // champ `voucherProperty` du dashboard, qui peut être incohérent avec la config (ex. config
+  // Culture Créole mappée par erreur sur « hotel » → Mews rejetait « Invalid AgeCategoryId »,
+  // donc 0 chambre). Fallback sur le champ saisi pour une config custom non reconnue.
+  const voucherProp = voucherConfigId
+    ? propertyByConfig(voucherConfigId) ?? propertyByKey(b.voucherProperty)
+    : undefined;
   const requested =
     voucherConfigId && voucherProp
       ? [{ ...voucherProp, configId: voucherConfigId }]
