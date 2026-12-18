@@ -86,3 +86,9 @@ export function setRates(next: Partial<Record<Currency, number>> | null | undefi
 
 export const rateOf = (c: Currency = current): number => rates[c] ?? 1;
 export const convert = (eurValue: number, c: Currency = current): number => eurValue * rateOf(c);
+
+// Symbole « court » (non désambiguïsé) pour les micro-messages « 0 … de frais / commission » :
+// « € » pour l'EUR, « $ » pour les DEUX dollars (USD/CAD) — un visiteur CA/US lit « 0 $ »
+// plutôt que « 0 € ». PUREMENT COSMÉTIQUE (le 0 vaut 0 dans toute devise ; cf. money()) : on
+// ne désambiguïse pas en US$/C$ ici, le « $ » seul suffit pour « aucun frais ».
+export const shortSymbol = (c: Currency = current): string => (c === "EUR" ? "€" : "$");

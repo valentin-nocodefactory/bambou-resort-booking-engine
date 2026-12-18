@@ -6,6 +6,7 @@
 // et les pluriels. Le dictionnaire est typé → `t("clé.inconnue")` échoue au build.
 
 import { getLang } from "./lib/lang";
+import { shortSymbol } from "./lib/currency";
 
 type Entry = string | ((p: Record<string, unknown>) => string);
 
@@ -276,7 +277,11 @@ const DICT = {
   "payment.subtitleOnline": { fr: "Réglez en ligne en toute sécurité.", en: "Pay online securely." },
   "payment.subtitleFinalize": { fr: "Finalisez votre réservation.", en: "Finalize your booking." },
   "payment.backLabel": { fr: "Retour aux extras", en: "Back to extras" },
-  "payment.reassurance": { fr: "Confirmation immédiate · 0 € de frais et commission", en: "Instant confirmation · €0 fees or commission" },
+  "payment.reassurance": {
+    // Symbole selon la devise d'affichage : « 0 € » (EUR) ou « 0 $ » (USD/CAD, visiteur CA/US).
+    fr: () => `Confirmation immédiate · 0 ${shortSymbol()} de frais et commission`,
+    en: () => `Instant confirmation · ${shortSymbol()}0 fees or commission`,
+  },
   "payment.chargedInEur": { fr: "Votre paiement se fera en EUR", en: "Your payment will be charged in EUR" },
   "payment.approxIn": { fr: (p) => `Prix approximatif en ${p.cur}`, en: (p) => `Approximate price in ${p.cur}` },
   "payment.yourBooking": { fr: "Votre réservation", en: "Your booking" },
@@ -344,9 +349,10 @@ const DICT = {
   "results.ourAccommodations": { fr: "Nos hébergements", en: "Our accommodations" },
   "results.subtitle": { fr: "Choisissez votre cocon, comparez les tarifs.", en: "Choose your cocoon, compare the rates." },
   "results.retry": { fr: "Réessayer", en: "Try again" },
+  "results.searching": { fr: "Recherche de vos disponibilités en direct auprès de l'hôtel…", en: "Checking live availability with the hotel…" },
   "results.emptyTitle": { fr: "Nous n'avons plus d'hébergements disponibles pour le moment", en: "No accommodations available at the moment" },
-  "results.emptyBody": { fr: "Veuillez contacter l'accueil pour être inscrit à la liste d'attente :", en: "Please contact the front desk to join the waiting list:" },
-  "results.waitlistCta": { fr: "Écrire à l'accueil", en: "Email the front desk" },
+  "results.emptyBody": { fr: "Veuillez contacter notre Service Réservations pour être inscrit à la liste d'attente :", en: "Please contact our reservations team to join the waiting list:" },
+  "results.waitlistCta": { fr: "Écrire à nos agents", en: "Email our team" },
 
   // Formulaire « logement de groupe » (7 pers. et +)
   "group.title": { fr: "Logements pour les groupes", en: "Group accommodation" },
@@ -395,7 +401,7 @@ const DICT = {
   "roomCard.persons": { fr: (p) => `${p.count} pers.`, en: (p) => `${p.count} guests` },
   "roomCard.beds": { fr: (p) => `${p.count} couchage${(p.count as number) > 1 ? "s" : ""}${(p.extra as number) > 0 ? ` +${p.extra}` : ""}`, en: (p) => `${p.count} berth${(p.count as number) > 1 ? "s" : ""}${(p.extra as number) > 0 ? ` +${p.extra}` : ""}` },
   "roomCard.descFallback": { fr: "Un cocon caribéen lumineux, pensé pour le repos et l'art de vivre insulaire.", en: "A bright Caribbean cocoon, made for rest and island living." },
-  "roomCard.noFees": { fr: "0 € de frais et commission", en: "€0 fees and commission" },
+  "roomCard.noFees": { fr: () => `0 ${shortSymbol()} de frais et commission`, en: () => `${shortSymbol()}0 fees and commission` },
   "roomCard.breakfastIncl": { fr: "Petit-déj inclus", en: "Breakfast included" },
   "roomCard.dinnerIncl": { fr: "Dîner inclus", en: "Dinner included" },
   "roomCard.reveillonIncl": { fr: "Réveillon inclus", en: "Festive dinner included" },
@@ -423,7 +429,7 @@ const DICT = {
   "roomDetail.photoAria": { fr: (p) => `Photo ${p.n}`, en: (p) => `Photo ${p.n}` },
   "roomDetail.persons": { fr: (p) => `${p.count} pers.`, en: (p) => `${p.count} guests` },
   "roomDetail.beds": { fr: (p) => `${p.count} couchage${(p.count as number) > 1 ? "s" : ""}${(p.extra as number) > 0 ? ` + ${p.extra}` : ""}`, en: (p) => `${p.count} berth${(p.count as number) > 1 ? "s" : ""}${(p.extra as number) > 0 ? ` + ${p.extra}` : ""}` },
-  "roomDetail.noFees": { fr: "0 € de frais et commission", en: "€0 fees and commission" },
+  "roomDetail.noFees": { fr: () => `0 ${shortSymbol()} de frais et commission`, en: () => `${shortSymbol()}0 fees and commission` },
   "roomDetail.amenities": { fr: "Équipements", en: "Amenities" },
   "roomDetail.chooseRate": { fr: "Choisissez votre tarif", en: "Choose your rate" },
   "roomDetail.confirming": { fr: "Confirmation…", en: "Confirming…" },
@@ -455,12 +461,12 @@ const DICT = {
   "summary.total": { fr: "Total", en: "Total" },
   "summary.taxesIncluded": { fr: "taxes incluses", en: "taxes included" },
   "summary.extrasNote": { fr: (p) => ` · dont ${p.amount} d'extras`, en: (p) => ` · incl. ${p.amount} in extras` },
-  "summary.noFees": { fr: "0 € de frais et commission", en: "€0 fees and commission" },
+  "summary.noFees": { fr: () => `0 ${shortSymbol()} de frais et commission`, en: () => `${shortSymbol()}0 fees and commission` },
   "summary.securePayment": { fr: "Paiement sécurisé · 3-D Secure", en: "Secure payment · 3-D Secure" },
 
   // ── conversion / DataBadge / PhoneInput / DateRangePicker ──────────────────
   "conv.reviewsCount": { fr: (p) => `· ${p.count} avis`, en: (p) => `· ${p.count} reviews` },
-  "conv.trustNoFeesLabel": { fr: "0 € de frais", en: "0€ in fees" },
+  "conv.trustNoFeesLabel": { fr: () => `0 ${shortSymbol()} de frais`, en: () => `${shortSymbol()}0 in fees` },
   "conv.trustNoFeesSub": { fr: "ni commission plateforme", en: "no platform commission" },
   "conv.trustBestPriceLabel": { fr: "Meilleur prix garanti", en: "Best price guaranteed" },
   "conv.trustBestPriceSub": { fr: "réservé en direct", en: "booked direct" },

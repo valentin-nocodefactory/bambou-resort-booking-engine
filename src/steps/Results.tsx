@@ -183,6 +183,16 @@ export function Results() {
   // affiche directement le formulaire « logement de groupe » (lead → dashboard + e-mail n8n).
   const largeGroup = adults + children >= 7;
 
+  // Combo en cours de calcul : pour un groupe famille (≥ 4 pers. dont ≥ 1 enfant, ≥ 2 adultes),
+  // l'effet « combos » lance 1–2 requêtes dispo SUPPLÉMENTAIRES APRÈS la 1re. Entre la fin de
+  // la 1re requête (vide) et le démarrage de ces requêtes, il y a un rendu où `combosLoading`
+  // est encore false et `combos` encore null → sans ce garde-fou, l'EmptyBox « aucune dispo »
+  // clignotait avant de laisser place au skeleton puis au résultat. On traite donc ce court
+  // intervalle comme « en cours ». (L'effet fixe TOUJOURS `combos` à une valeur non-null quand
+  // il aboutit pour ce profil → pas de skeleton infini.)
+  const combosAttemptable = adults >= 2 && adults + children >= 4 && children >= 1;
+  const combosPending = !!data && combosAttemptable && combos === null;
+
   function choose(room: ShapedRoom, rate: ShapedRate) {
     selectRoomRate(room, rate);
     setOpenRoom(null);
@@ -251,7 +261,7 @@ export function Results() {
       {!loading && error && <ErrorBox message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
 
       {!loading && !error && rooms.length === 0 &&
-        (combosLoading ? (
+        (combosLoading || combosPending ? (
           <SkeletonList />
         ) : combos && combos.length > 0 ? (
           <div className="mt-6">
@@ -373,6 +383,13 @@ export function Results() {
 function SkeletonList() {
   return (
     <div className="mt-5 space-y-4">
+      {/* Repère explicite « on interroge l'hôtel en direct » : l'appel dispo Mews peut
+          prendre 1–3 s ; sans ce bandeau, l'attente (surtout si ça finit en « aucune
+          dispo ») passe pour une lenteur plutôt que pour une recherche en cours. */}
+      <div className="flex items-center gap-2.5 text-sm text-ink/60" role="status" aria-live="polite">
+        <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-turquoise/25 border-t-turquoise" />
+        {t("results.searching")}
+      </div>
       {[0, 1, 2].map((i) => (
         <div key={i} className="card flex animate-pulse flex-col overflow-hidden sm:flex-row">
           <div className="aspect-[4/3] w-full bg-sand sm:aspect-auto sm:w-64" />
